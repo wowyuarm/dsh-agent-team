@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { AgentTeamProjectRef, AgentTeamMemberId, AgentTeamTask, AgentTeamTaskRef, AgentTeamThreadRef, AgentTeamTaskBoardItem } from '@contexera/dsh-agent-team/types'
+import type { AgentTeamProjectRef, AgentTeamMemberId, AgentTeamTaskRef, AgentTeamThreadRef } from '@contexera/dsh-agent-team/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { TeamConversationProps } from './slots.ts'
@@ -10,10 +10,7 @@ import { TeamSubscriptionsTab } from './TeamSubscriptionsTab.tsx'
 import { TeamProjectPanel } from './TeamProjectPanel.tsx'
 import { resolvePanelWidth, readPanelWidthPreference } from './panel-width.ts'
 import type { TeamAvatarHuman } from './TeamAvatarStack.tsx'
-import { TeamCountBadge } from './TeamCountBadge.tsx'
-import { plainGist, taskStatusDot } from './team-formatters.ts'
-import { TeamStateDot } from './TeamStateDot.tsx'
-import { BoardCardFoot } from './BoardCardFoot.tsx'
+import { TeamProjectBoard } from './TeamTaskBoardView.tsx'
 import { hostTaskRefLookup, jumpToTaskThread } from './refs.ts'
 import { hostThreadRefLookup, jumpToThread, resolvedThreadDestination } from './refs.ts'
 import { rosterProjectName, rosterMember } from './refs.ts'
@@ -185,11 +182,6 @@ export function TeamProjectPage({ workspaceId, projectRef, humanName, humanAvata
     ? undefined
     : { memberId: humanMemberId, name: humanName, ...(humanAvatarUrl === undefined ? {} : { avatarUrl: humanAvatarUrl }) }
 
-  const boardColumns = useMemo(() => {
-    const items = [...taskBoard?.open ?? [], ...taskBoard?.finished ?? []]
-    return BOARD_COLUMNS.map(column => ({ ...column, items: items.filter(item => column.match(item.task.status)) }))
-  }, [taskBoard])
-
   // The surface is laid out after this effect first runs, so the seat follows its box; a dragged choice is re-clamped, never re-derived.
   useEffect(() => {
     if (panelSurface === null) return
@@ -230,27 +222,21 @@ export function TeamProjectPage({ workspaceId, projectRef, humanName, humanAvata
       </nav>
     </div>
 
-    {tab === 'board' && <section ref={boardPanelRef} id={`${tabIdPrefix}-board-panel`} role="tabpanel" aria-labelledby={`${tabIdPrefix}-board`} className={projectCss.board}>
-      {loadError !== undefined && <p className={css.error} role="alert">{loadError}</p>}
-      {loadError === undefined && taskBoard === undefined && <div className={css.emptySurface}><p className={css.loadingState}><span className={css.loadingMark} aria-hidden="true" />{t('boardLoading')}</p></div>}
-      {loadError === undefined && taskBoard !== undefined && boardColumns.every(column => column.items.length === 0) && <div className={css.emptySurface}><p className={css.emptyState}>{t('boardEmpty')}</p></div>}
-      {boardColumns.some(column => column.items.length > 0) && <div className={projectCss.boardColumns}>
-        {boardColumns.map(column => <div className={projectCss.boardColumn} key={column.labelKey}>
-          <div className={projectCss.boardColumnHead}>{t(column.labelKey)}<span className={projectCss.boardColumnCount}>{column.items.length}</span></div>
-          {column.labelKey === 'taskStatusDone' && finishedHasMore
-            && <div className={projectCss.boardColumnExpand}><Button size="sm" variant="outline" disabled={expandingFinished} onClick={() => { void expandFinished() }}>{t('boardShowAllFinished')}</Button></div>}
-          {column.items.map(item => <ProjectionBoardCard
-            key={item.task.taskRef}
-            item={item}
-            unread={unreadByThread.get(item.threadRef) ?? 0}
-            human={humanIdentity}
-            humanMemberId={humanMemberId}
-            t={t}
-            onOpen={() => { selectThread(item.threadRef, projectRef, item.task.taskRef, item.taskNumber) }}
-          />)}
-        </div>)}
-      </div>}
-    </section>}
+    {tab === 'board' && <TeamProjectBoard
+      board={taskBoard}
+      error={loadError}
+      finishedHasMore={finishedHasMore}
+      expanding={expandingFinished}
+      onExpand={() => { void expandFinished() }}
+      unreadByThread={unreadByThread}
+      human={humanIdentity}
+      humanMemberId={humanMemberId}
+      onOpen={item => { selectThread(item.threadRef, projectRef, item.task.taskRef, item.taskNumber) }}
+      panelRef={boardPanelRef}
+      panelId={`${tabIdPrefix}-board-panel`}
+      labelledBy={`${tabIdPrefix}-board`}
+      t={t}
+    />}
 
     {tab === 'subscriptions' && <TeamSubscriptionsTab
       workspaceId={workspaceId}
@@ -349,42 +335,4 @@ export function TeamProjectPage({ workspaceId, projectRef, humanName, humanAvata
       t={t}
     />}
   </main>
-}
-
-const BOARD_COLUMNS = [
-  { labelKey: 'taskStatusTodo', match: (status: AgentTeamTask['status']): boolean => status === 'todo' },
-  { labelKey: 'taskStatusInProgress', match: (status: AgentTeamTask['status']): boolean => status === 'in_progress' },
-  { labelKey: 'taskStatusInReview', match: (status: AgentTeamTask['status']): boolean => status === 'in_review' },
-  { labelKey: 'taskStatusDone', match: (status: AgentTeamTask['status']): boolean => status === 'done' || status === 'closed' },
-] as const
-
-/** One Task on the board; resolved work dims so moving work stays loudest. */
-function ProjectionBoardCard({ item, unread, human, humanMemberId, t, onOpen }: {
-  readonly item: AgentTeamTaskBoardItem
-  readonly unread: number
-  readonly human: TeamAvatarHuman | undefined
-  readonly humanMemberId: AgentTeamMemberId | undefined
-  readonly t: TeamConversationProps['t']
-  readonly onOpen: () => void
-}) {
-  const task = item.task
-  const taskNumber = item.taskNumber ?? 0
-  const resolved = task.status === 'done' || task.status === 'closed'
-  return <button
-    type="button"
-    className={projectCss.boardCard}
-    data-team-task-ref={task.taskRef}
-    {...(resolved ? { 'data-resolved': '' } : {})}
-    aria-label={`${unread > 0 ? t('openTaskUnread', { number: taskNumber, count: unread }) : t('openTask', { number: taskNumber })}${item.needsAcceptance ? ` · ${t('boardNeedsAcceptance')}` : ''}`}
-    onClick={onOpen}
-  >
-    <span className={projectCss.boardCardNum}>
-      <TeamStateDot size={8} state={taskStatusDot(task.status)} />
-      {t('taskLabel', { number: taskNumber })}
-      {item.needsAcceptance && <span className={projectCss.boardAcceptBadge}>{t('boardNeedsAcceptance')}</span>}
-      <TeamCountBadge count={unread} />
-    </span>
-    <span className={projectCss.boardCardTitle}>{plainGist(item.subject)}</span>
-    <BoardCardFoot item={item} human={human} humanMemberId={humanMemberId} t={t} />
-  </button>
 }
