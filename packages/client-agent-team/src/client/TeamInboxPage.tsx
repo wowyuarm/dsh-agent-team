@@ -5,7 +5,9 @@ import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/clie
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { TeamConversationProps } from './slots.ts'
 import { mergeInboxRows, rowKey, type InboxSlice, type TeamMainInboxRow, type TeamQueueRow, type TeamThreadInboxRow } from './inbox-rows.ts'
-import { claimersLabel, formatAbsoluteTime, formatInboxTime, formatTaskStatus, plainGist, taskStatusDot } from './team-formatters.ts'
+import { claimersLabel, formatTaskStatus, taskStatusDot } from './team-formatters.ts'
+import { formatAbsoluteTime, formatInboxTime } from './team-time.ts'
+import { plainGist } from './text-gist.ts'
 import { namedAvatarOwners, TeamAvatarStack, type TeamAvatarHuman } from './TeamAvatarStack.tsx'
 import { TeamCountBadge } from './TeamCountBadge.tsx'
 import { TeamStateDot } from './TeamStateDot.tsx'
@@ -46,13 +48,13 @@ export function TeamInboxPage({ useWorkspaces, loadInbox, subscribeChanges, sele
       const result = await loadInbox({ workspaceId, limit: 100 })
       const lastGood = keptSlicesRef.current.get(workspaceId)
       if (result.ok) {
-        const { items, main, recent } = result.value
-        keptSlicesRef.current.set(workspaceId, { items, main, recent })
+        const { items, main, recent, hasMore } = result.value
+        keptSlicesRef.current.set(workspaceId, { items, main, recent, hasMore })
       }
       return { workspaceId, workspaceTitle: title, result, lastGood }
     }))
     const failure = reads.find(read => !read.result.ok)?.result
-    setSnapshot(previous => mergeInboxRows(reads, previous?.truncated ?? false))
+    setSnapshot(mergeInboxRows(reads))
     setError(failure?.ok === false ? failure.error.message : undefined)
     loadedRef.current = true
     setLoading(false)
