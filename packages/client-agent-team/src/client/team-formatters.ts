@@ -78,7 +78,7 @@ export function identityInitial(text: string): string {
 }
 
 /** One Member written the way every surface addresses them: `@handle`, with one prefix however the name was spelled. */
-function memberTag(name: string): string {
+export function memberTag(name: string): string {
   return `@${name.replace(/^@/, '')}`
 }
 
