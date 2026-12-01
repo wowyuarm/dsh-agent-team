@@ -296,6 +296,17 @@ describe('host row migration precedence', () => {
     expect(planHostRowWrite({}, { worker: { defaultEngine: 'gemini' } })).toBeUndefined()
   })
 
+  it('carries extra tool grants deduplicated and drops a list holding an unusable name', () => {
+    expect(planHostRowWrite({}, { extraToolGrants: ['read', 'bash', 'read'] })).toEqual({ extraToolGrants: ['read', 'bash'] })
+    expect(planHostRowWrite({}, { extraToolGrants: [] })).toEqual({ extraToolGrants: [] })
+    expect(planHostRowWrite({}, { extraToolGrants: ['read', ''] })).toBeUndefined()
+    expect(planHostRowWrite({}, { extraToolGrants: 'read' })).toBeUndefined()
+  })
+
+  it('trims a carried name and avatar reference before writing them', () => {
+    expect(planHostRowWrite({}, { name: '  YuCreate  ', avatarRef: '  ref-1  ' })).toEqual({ name: 'YuCreate', avatarRef: 'ref-1' })
+  })
+
   it('drops a value its own schema rejects instead of writing it', () => {
     expect(planHostRowWrite({}, { name: '   ', avatarRef: '', memberCompaction: { tokens: -1 } })).toBeUndefined()
     expect(planHostRowWrite({}, { name: 42, wakeRecycle: 'not-a-group' })).toBeUndefined()
