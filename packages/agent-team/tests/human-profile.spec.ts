@@ -104,6 +104,19 @@ describe('human avatar persistent store', () => {
     await expect(removeHumanAvatar(root, '/tmp/outside')).rejects.toThrow('invalid human avatar reference')
   })
 
+  it('reads corrupt or non-object metadata as invalid metadata', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-human-avatar-meta-'))
+    try {
+      for (const raw of ['{not-json', 'null', '[]', '"text"']) {
+        const { avatarRef } = await writeHumanAvatar(root, 'me.png', 'image/png', Buffer.from('png'))
+        await writeFile(join(root, avatarRef, 'meta.json'), raw, 'utf8')
+        await expect(readHumanAvatar(root, avatarRef)).rejects.toThrow(/has invalid metadata/)
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
   it('reads exactly the payload named by metadata', async () => {
     const root = await mkdtemp(join(tmpdir(), 'human-avatar-'))
     tempRoots.push(root)
