@@ -11,6 +11,7 @@ All notable changes to this project are documented in this file. The format foll
 - Upgrading from a pre-rename Host row carries its Worker settings with the Worker defaults filled in, instead of adding unrelated sidebar-order fields and leaving unset Worker fields out.
 
 - Keep the expanded finished column on the Project board when an earlier refresh returns a shorter page.
+- A Human avatar whose stored metadata is corrupt is reported as having invalid metadata instead of a raw JSON parse or property-access error.
 
 ## [0.2.9] - 2026-11-22
 

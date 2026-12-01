@@ -113,19 +113,30 @@ export async function readHumanAvatar(root: string, avatarRef: string): Promise<
   if (dir === undefined) return undefined
   const metaPath = await avatarFile(dir, HUMAN_AVATAR_SIDECAR_NAME)
   if (metaPath === undefined) return undefined
-  const metaRaw = await readFile(metaPath)
-  const meta = JSON.parse(metaRaw.toString('utf8')) as { name: string; mediaType: string; uploadedAt: string }
-  // Avatar storage first shipped after the filename sanitizer's released shape,
-  // so every historical writer already stored the sanitized name verbatim.
-  if (typeof meta.name !== 'string' || sanitizeFileName(meta.name) !== meta.name
-    || typeof meta.mediaType !== 'string' || typeof meta.uploadedAt !== 'string') {
-    throw new Error(`human avatar '${avatarRef}' has invalid metadata`)
-  }
-  assertAvatarMediaType(meta.mediaType)
+  const meta = parseAvatarMeta(await readFile(metaPath), avatarRef)
   const payloadPath = await avatarFile(dir, meta.name)
   if (payloadPath === undefined) return undefined
   const bytes = await readFile(payloadPath)
   return { name: meta.name, mediaType: meta.mediaType, byteSize: bytes.byteLength, uploadedAt: meta.uploadedAt, bytes }
+}
+
+function parseAvatarMeta(raw: Buffer, avatarRef: string): { readonly name: string; readonly mediaType: string; readonly uploadedAt: string } {
+  let meta: unknown
+  try {
+    meta = JSON.parse(raw.toString('utf8'))
+  } catch {
+    meta = undefined
+  }
+  // Avatar storage first shipped after the filename sanitizer's released shape,
+  // so every historical writer already stored the sanitized name verbatim.
+  if (typeof meta !== 'object' || meta === null
+    || !('name' in meta) || typeof meta.name !== 'string' || sanitizeFileName(meta.name) !== meta.name
+    || !('mediaType' in meta) || typeof meta.mediaType !== 'string'
+    || !('uploadedAt' in meta) || typeof meta.uploadedAt !== 'string') {
+    throw new Error(`human avatar '${avatarRef}' has invalid metadata`)
+  }
+  assertAvatarMediaType(meta.mediaType)
+  return { name: meta.name, mediaType: meta.mediaType, uploadedAt: meta.uploadedAt }
 }
 
 /** Remove one avatar entry; missing entries already satisfy the removal. */
