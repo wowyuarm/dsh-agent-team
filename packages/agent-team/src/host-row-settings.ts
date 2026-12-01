@@ -190,7 +190,8 @@ function carriedField(field: HostRowField, raw: unknown): unknown {
   }
   const schema = field === 'wakeRecycle' ? WAKE_RECYCLE_VALUE
     : field === 'memberCompaction' ? MEMBER_COMPACTION_VALUE
-      : field === 'webhook' ? WEBHOOK_VALUE : SIDEBAR_ORDER_VALUE_SCHEMA
+      : field === 'worker' ? WORKER_VALUE
+        : field === 'webhook' ? WEBHOOK_VALUE : SIDEBAR_ORDER_VALUE_SCHEMA
   try {
     // The group schema fills the fields an older row never stored, so a partial
     // group arrives complete instead of silently keeping a stale default.
