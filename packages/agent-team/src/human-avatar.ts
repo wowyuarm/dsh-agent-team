@@ -5,7 +5,12 @@ import { dshHomePath } from '@deepseek-ai/dsh-home-paths'
 import { sanitizeFileName, sanitizeMediaType } from './attachments.ts'
 import { HUMAN_AVATAR_MAX_BYTES } from './human-settings.ts'
 
-/** Persistent human avatar store: `<avatarRef>/` payload plus `meta.json`, with no TTL sweep since avatars outlive message attachments. */
+/*
+ * Persistent human avatar store: `<avatarRef>/` payload plus `meta.json`, with
+ * no TTL sweep since avatars outlive message attachments.
+ */
+
+const HUMAN_AVATAR_SIDECAR_NAME = 'meta.json'
 
 export function humanAvatarsRoot(): string {
   return dshHomePath('agent-team', 'human', 'v1')
@@ -94,7 +99,7 @@ export async function writeHumanAvatar(
     if (dirname(dirPath) !== rootPath) throw new Error(`human avatar '${avatarRef}' is outside the avatar store`)
     const path = join(dirPath, name)
     await writeFile(path, bytes)
-    await writeFile(join(dirPath, 'meta.json'), JSON.stringify({ name, mediaType: storedMediaType, uploadedAt: new Date().toISOString() }), 'utf8')
+    await writeFile(join(dirPath, HUMAN_AVATAR_SIDECAR_NAME), JSON.stringify({ name, mediaType: storedMediaType, uploadedAt: new Date().toISOString() }), 'utf8')
     return { avatarRef, path, name, byteSize: bytes.byteLength, mediaType: storedMediaType }
   } catch (error) {
     if (created) await rm(dir, { recursive: true, force: true }).catch(() => {})
@@ -106,7 +111,7 @@ export async function writeHumanAvatar(
 export async function readHumanAvatar(root: string, avatarRef: string): Promise<StoredHumanAvatar | undefined> {
   const dir = await existingAvatarDir(root, avatarRef)
   if (dir === undefined) return undefined
-  const metaPath = await avatarFile(dir, 'meta.json')
+  const metaPath = await avatarFile(dir, HUMAN_AVATAR_SIDECAR_NAME)
   if (metaPath === undefined) return undefined
   const metaRaw = await readFile(metaPath)
   const meta = JSON.parse(metaRaw.toString('utf8')) as { name: string; mediaType: string; uploadedAt: string }
