@@ -33,7 +33,7 @@ it('accepts folded YAML and a percent-encoded reference with a query and fragmen
 
   const result = run()
   expect(result.status, result.stderr).toBe(0)
-  expect(result.stdout).toContain('1 link')
+  expect(result.stdout).toContain('1 relative links resolved')
 })
 
 it('reports a malformed target, an encoded escape, and a reference linked only indirectly', async () => {
