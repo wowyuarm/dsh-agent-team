@@ -444,9 +444,9 @@ Composer attachments 是有界 cache，不是 archive，也不是 ledger bytes�
 
 Human 的显示名与头像引用存放在 Team Host row 自己的 Config。settings namespace 就是这个 row 的 id，user layer。头像 bytes 存放在持久的 `$DSH_HOME/agent-team/human/v1/` store，从不进入带 TTL 的 attachment cache。
 
-改名前的 profile 将 Host Config 存在旧行 `wowyuarm-agent-team-host` 下，该行不再挂载。启动时 Host 读取 profile patch，可将显示名、头像引用、`wakeRecycle` 和 `memberCompaction` 迁入新 namespace。新 user 层已存的值优先，即使等于 schema 默认。
+改名前的 profile 将 Host Config 存在旧行 `wowyuarm-agent-team-host` 下，该行不再挂载。启动时 Host 读取 profile patch，可将显示名、头像引用、`wakeRecycle`、`memberCompaction`、`worker`、`webhook`、`sidebarOrder` 和 `extraToolGrants` 迁入新 namespace。新 user 层已存的值优先，即使等于 schema 默认。
 
-`host-row-settings.ts` 以每字段一条有类型的规则生成迁移计划。旧 Worker 配置按 Worker schema 校验，缺失字段用 Worker 默认值补齐；但 `index.ts` 的启动写入逻辑不会保存计划中的 Worker、webhook、侧栏排序或额外工具授权。
+`host-row-settings.ts` 以每字段一条有类型的规则生成迁移计划。Worker schema 校验迁入的 Worker 配置，并用 Worker 默认值补齐缺失字段。启动时，`index.ts` 中的 `writeHostRowValues` 保存计划中的所有运行配置字段，并单独检查显示名和头像引用。
 
 迁移跳过含 `!!js` 表达式的字段，以及与活跃 Member handle 冲突的显示名。头像可正常读取时才迁移其引用；显式的无头像值则原样迁移。
 

@@ -485,9 +485,9 @@ On a reused request id the ledger compares the recorded resolved attachment ids 
 
 The Human's display name and avatar reference live in the Team Host row's own Config, in the settings namespace `contexera-agent-team-host` (user layer); avatar bytes live in the persistent `$DSH_HOME/agent-team/human/v1/` store, never in the TTL-bound attachment cache.
 
-A pre-rename profile stores the Host Config under `wowyuarm-agent-team-host`, a row that no longer mounts. At boot, the Host reads the profile patch and can carry the display name, avatar reference, `wakeRecycle`, and `memberCompaction` into the new namespace. A field already stored in the new user layer wins, even if its value equals the schema default.
+A pre-rename profile stores the Host Config under `wowyuarm-agent-team-host`, a row that no longer mounts. At boot, the Host reads the profile patch and can carry the display name, avatar reference, `wakeRecycle`, `memberCompaction`, `worker`, `webhook`, `sidebarOrder`, and `extraToolGrants` into the new namespace. A field already stored in the new user layer wins, even if its value equals the schema default.
 
-`host-row-settings.ts` plans the migration with one typed rule per field. It validates a carried Worker group with the Worker schema and fills missing fields with Worker defaults, but the boot writer in `index.ts` does not persist Worker, webhook, sidebar order, or extra tool grants from that plan.
+`host-row-settings.ts` plans the migration with one typed rule per field. The Worker schema validates the carried Worker group and fills missing fields with Worker defaults. The boot writer, `writeHostRowValues` in `index.ts`, saves every planned operational field and applies separate checks to the name and avatar reference.
 
 The migration skips fields containing a `!!js` expression and display names that collide with a live Member handle. An avatar reference is carried only if the stored avatar is readable; an explicit no-avatar value is carried as-is.
 
