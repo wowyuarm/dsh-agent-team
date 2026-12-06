@@ -204,7 +204,7 @@ async function commitOf(directory: string): Promise<string> {
   }
 }
 
-async function mount() {
+async function mount(registerDefaultMock = false) {
   const cleanups: Array<() => Promise<void>> = []
   const host = await mountTeamMemberHost({
     cleanups,
@@ -215,6 +215,10 @@ async function mount() {
     ],
     workingDirectory: 'stub',
   })
+  if (registerDefaultMock) {
+    const releaseAdapter = host.ctx.llm.registerAdapter(['mock'], new EmptyAdapter())
+    cleanups.push(async () => { releaseAdapter() })
+  }
   return { ...host, dispose: async () => { await Promise.all(cleanups.splice(0).map(cleanup => cleanup())) } }
 }
 
@@ -305,7 +309,7 @@ async function coldBootChild(): Promise<void> {
 }
 
 async function memberActivationSample(sample: number): Promise<SampleBody> {
-  const host = await mount()
+  const host = await mount(true)
   try {
     const begin = now()
     const member = await addMember(host.ctx, `baseline-activation-${sample}`)
@@ -322,7 +326,7 @@ async function memberActivationSample(sample: number): Promise<SampleBody> {
 }
 
 async function memberActivationBatchSample(sample: number): Promise<SampleBody> {
-  const sequentialHost = await mount()
+  const sequentialHost = await mount(true)
   const sequentialDurations: number[] = []
   let sequentialBatchMs = 0
   try {
@@ -336,7 +340,7 @@ async function memberActivationBatchSample(sample: number): Promise<SampleBody> 
   } finally {
     await sequentialHost.dispose()
   }
-  const concurrentHost = await mount()
+  const concurrentHost = await mount(true)
   const concurrentDurations: number[] = []
   let concurrentBatchMs = 0
   try {
@@ -368,7 +372,7 @@ async function addMember(ctx: Context, handle: string, projectRef?: AgentTeamPro
 }
 
 async function memberResumeSample(sample: number): Promise<SampleBody> {
-  const host = await mount()
+  const host = await mount(true)
   try {
     const member = await addMember(host.ctx, `baseline-resume-${sample}`)
     await host.ctx.agentTeam.suspendMember({ requestId: requestId(`baseline:suspend:${sample}`), memberId: member.memberId })
@@ -499,7 +503,7 @@ async function waitForCallCount(calls: readonly unknown[], expected: number): Pr
 }
 
 async function notificationRetrySample(sample: number): Promise<SampleBody> {
-  const host = await mount()
+  const host = await mount(true)
   try {
     const project = await host.ctx.agentTeam.createProject({ requestId: requestId(`baseline:notification-retry-project:${sample}`), workspaceId,
       name: 'notification-retry', description: 'Notification failure recovery performance benchmark' })
@@ -961,7 +965,7 @@ function readLedgerWorkload(workload: LedgerWorkload): { readonly stages: Record
 }
 
 async function ledgerReadMemorySample(sample: number): Promise<SampleBody> {
-  const test = await harness()
+  const test = await harness({ registerCleanup: () => {} })
   try {
     const seeded = await seedLedger(ledgerAtBoot(test), sample)
     const begin = now()
@@ -981,12 +985,12 @@ async function ledgerReplaySqliteSample(sample: number): Promise<SampleBody> {
   let first: Awaited<ReturnType<typeof sqliteHarness>> | undefined
   let second: Awaited<ReturnType<typeof sqliteHarness>> | undefined
   try {
-    first = await sqliteHarness(path)
+    first = await sqliteHarness(path, { registerCleanup: () => {} })
     const seeded = await seedLedger(ledgerAtBoot(first), sample)
     await first.fiber.dispose(); await first.facility.closeAll(); await first.backend.close(); first = undefined
     const begin = now()
     const hostBootBegin = now()
-    second = await sqliteHarness(path)
+    second = await sqliteHarness(path, { registerCleanup: () => {} })
     const sqliteHostBootMs = elapsed(hostBootBegin)
     const replayBegin = now()
     const replayed = ledgerAtBoot(second)
