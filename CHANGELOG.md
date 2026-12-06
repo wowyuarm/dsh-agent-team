@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 **Fixed**
 
+- Keep the visible message in place when content above it expands in the Project discussion panel.
 - A fresh Thread reply uses the revision returned by the previous committed reply or Task action, even before another read succeeds. This applies to both the Task page and discussion panel; uncertain retries still replay their original request.
 - Opening Team manager still replaces an archived or missing Session, even if the Host discovers the loss during restore. Startup and stale new-conversation requests no longer create an unintended replacement.
 - The Inbox keeps its “more unread Threads” notice when a Workspace refresh fails and its last successful read reported more unread Threads than the page showed.
