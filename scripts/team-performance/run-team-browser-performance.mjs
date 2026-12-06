@@ -30,10 +30,15 @@ try {
   const replacements = { __TEAM_ROOT__: root, __HOME__: home, __CHROME__: chrome }
   await writeFile(renderedScenario, renderTemplate(scenarioSource, replacements))
   await writeFile(renderedSupport, renderTemplate(supportSource, replacements))
-  const child = spawnInherited('corepack', ['pnpm', 'exec', 'vitest', 'run', '--config', 'vitest.web-stress.config.ts', 'apps/web/stress-tests/__external-agent-team-performance.stress.ts', '--reporter=verbose', ...process.argv.slice(2)], {
-    cwd: harness, env: { DSH_TEAM_COMMIT: teamCommit, DSH_HARNESS_COMMIT: harnessCommit },
-  })
-  await waitForExit(child, 'corepack')
+  const vitestArgs = ['exec', 'vitest', 'run', '--config', 'vitest.web-stress.config.ts', 'apps/web/stress-tests/__external-agent-team-performance.stress.ts', '--reporter=verbose', ...process.argv.slice(2)]
+  const options = { cwd: harness, env: { DSH_TEAM_COMMIT: teamCommit, DSH_HARNESS_COMMIT: harnessCommit } }
+  try {
+    await waitForExit(spawnInherited('corepack', ['pnpm', ...vitestArgs], options), 'corepack')
+  } catch (error) {
+    // Hosts without corepack on PATH still carry a standalone pnpm.
+    if (error?.code !== 'ENOENT') throw error
+    await waitForExit(spawnInherited('pnpm', vitestArgs, options), 'pnpm')
+  }
 } finally {
   await Promise.all([rm(renderedScenario, { force: true }), rm(renderedSupport, { force: true }), rm(temporary, { recursive: true, force: true })])
 }
