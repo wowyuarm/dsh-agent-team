@@ -150,4 +150,22 @@ describe('calculateTrialMetrics', () => {
     await send('after')
     expect(metrics().delivery.allMembers.immediateNotificationFactsByMember[memberId]).toBe(1)
   })
+
+  it('counts a reply mentioning a follower once even after the follower leaves', async () => {
+    const { ledger, projectRef, memberId, metrics } = await createFixture()
+    const started = await ledger.startThread({ requestId: 'metrics:thread' as AgentTeamRequestId, actor: human, workspaceId, projectRef,
+      kind: 'discussion', body: 'Start' })
+    const thread = { workspaceId, threadRef: started.value.thread!.threadRef }
+    const worker = { ...thread, actor: actor(memberId) }
+    expect((await ledger.changeAttention({ ...worker, requestId: 'metrics:follow' as AgentTeamRequestId, action: 'follow' })).committed).toBe(true)
+
+    const read = await ledger.readThread({ ...thread, requestId: 'metrics:read' as AgentTeamRequestId, actor: human })
+    expect((await ledger.reply({ ...thread, requestId: 'metrics:mention' as AgentTeamRequestId, actor: human,
+      baseRevision: read.value.thread.revision, body: '@worker status?' })).committed).toBe(true)
+    const preview = ledger.previewThreadRead({ ...worker, requestId: 'metrics:preview' as AgentTeamRequestId })
+    expect(preview.facts.filter(fact => fact.unread).map(fact => fact.direct)).toEqual([true])
+
+    expect((await ledger.changeAttention({ ...worker, requestId: 'metrics:unfollow' as AgentTeamRequestId, action: 'unfollow' })).committed).toBe(true)
+    expect(metrics().delivery.allMembers.immediateNotificationFactsByMember[memberId]).toBe(1)
+  })
 })

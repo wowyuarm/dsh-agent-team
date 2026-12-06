@@ -150,8 +150,9 @@ export function calculateTrialMetrics(records: readonly OperationRecord[]) {
         for (const memberId of followers) if (memberId !== actor) notify(memberId, operation, owners)
       }
       if (operation.kind === 'team/thread-replied') {
+        const directRecipients = new Set(operation.data.inbox.directMarkers.added.map(marker => marker.memberId))
         for (const memberId of projection.attentionByThread.get(operation.data.thread.threadRef) ?? []) {
-          if (memberId === actor) continue
+          if (memberId === actor || directRecipients.has(memberId)) continue
           notify(memberId, operation, owners)
         }
       }
