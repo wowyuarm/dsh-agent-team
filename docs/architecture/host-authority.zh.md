@@ -42,6 +42,7 @@
 - startup 绝不把非 enabled Member 激活为 enabled。启动阶段失败的 effect 只记日志，下一次 boot 重试，不让 boot 失败。Member 与 manager 的恢复在 Host ready 之后才开始。teardown 会取消 listing 与 activation；已取消的 Member startup effect 自己拦截晚到的 handle，只有 manager disposal 会等待 100ms 的 drain 宽限期。因此卡住的恢复既不会拖住 boot，也不会拖住 shutdown。同一 Member 的 lifecycle operation 按提交序串行；不同 Member 以及 manager 从不排在彼此的等待之后。
 - Task 提醒由 Host 在 Team 事件后评估并写入 `team/reminder-raised`，不使用 timer。其可选 `reminderMarkers` Inbox delta 仅属于一个接收者；marker 被读取消费后，replay 仍保留完整 episode 用于去重。
 - Member reminder 由 Host 写入 `team/member-reminder-created`、`team/member-reminder-raised`、`team/member-reminder-consumed`、`team/member-reminder-cancelled`。触发依据是 Host 自己的 timer 与 Team 事件，不是模型写的 schedule 文本。
+- Task 提醒和 Member reminder 分别合并各自的评估请求。评估失败后会清除各自的运行标记，后续触发就能重新评估。
 - ledger 只存创建、每次 raise、消费与取消。raise 出的 occurrence 带只属于其唯一接收者的私有 `memberReminderMarkers` Inbox delta；每个 reminder 只写一个 marker，未读的 occurrence 因此被替换而不是叠加。archived 或 removed 的 Member 与 Member Lifecycle 表同样派生：全部取消。
 - 消费要指明它结账的那个 marker sequence，因此渲染过较旧 occurrence 的通知不会顺带消费掉替换它的较新 occurrence。durable ref 形状解析不回来的 reminder ref 在创建边界就被拒绝，而不是留到 replay 时才失败。
 - 消费写失败时，这条通知赚到的 coverage 随之失效，Host 为活着的 Session 重新派生该通知——occurrence 仍然欠着，同样的 durable facts 不该被读成已结账。重试按连续失败次数设上限；stand down 之后 occurrence 保持未读且不在 coverage 里，直到下一条触及该 Member 的 Team 事件。

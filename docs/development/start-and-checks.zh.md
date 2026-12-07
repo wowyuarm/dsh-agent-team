@@ -72,7 +72,7 @@ npm run test:browser -- team-manager team-inbox-and-recovery
 
 | 模式 | 命令 | 适用场景 |
 | --- | --- | --- |
-| UI fixture | `npm run preview:ui` | 不用凭据即可查看 Team UI；意外调用模型时会明确失败。 |
+| UI fixture | `npm run preview:ui` | 不用凭据即可查看 Team UI。fixture 创建每个 Member 时会选择列表中的第一个模型路由；意外调用模型仍会明确失败。 |
 | 浏览器验收 | `npm run test:browser` | 在 Chrome 中复现组装后 Web 的无凭据检查。 |
 | 实时预览 | `npm run preview` | 与真实模型交互。先通过平时使用的凭据配置导出 `DEEPSEEK_API_KEY`；不会回退到 replay。 |
 

@@ -4,8 +4,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+**Improved**
+
+- The Team browser bundle loads less metadata, and typing in a draft no longer redraws the timeline or other composers. A Project reads its subscription list only when the Subscriptions tab is open.
+
 **Fixed**
 
+- When a message arrives or older history loads during a scroll, the timeline preserves the reader's latest position instead of snapping back to an earlier one.
+- Task and Member reminder checks can run again on a later trigger after a failed check, and no longer share a pending flag.
 - A fresh Thread reply uses the revision returned by the previous committed reply or Task action, even before another read succeeds. This applies to both the Task page and discussion panel; uncertain retries still replay their original request.
 - Opening Team manager still replaces an archived or missing Session, even if the Host discovers the loss during restore. Startup and stale new-conversation requests no longer create an unintended replacement.
 - The Inbox keeps its “more unread Threads” notice when a Workspace refresh fails and its last successful read reported more unread Threads than the page showed.

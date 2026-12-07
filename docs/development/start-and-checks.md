@@ -72,7 +72,7 @@ For visible Team UI changes and every DSH upgrade, also run `node scripts/audit-
 
 | Mode | Command | Use when |
 | --- | --- | --- |
-| UI fixture | `npm run preview:ui` | Exploring Team UI without credentials; an accidental model request fails. |
+| UI fixture | `npm run preview:ui` | Exploring Team UI without credentials. The fixture selects the first listed model route when creating each Member; an accidental model request still fails. |
 | Browser acceptance | `npm run test:browser` | Reproducing keyless checks on assembled Web in Chrome. |
 | Live preview | `npm run preview` | Interacting with a real model. Export `DEEPSEEK_API_KEY` through your normal credential setup first; no replay fallback. |
 
